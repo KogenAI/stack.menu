@@ -53,6 +53,11 @@ for page in dist.rglob('*.html'):
     if not main:raise ValueError(f'No body in {page}')
     relative=page.relative_to(dist).as_posix();route='/' if relative=='index.html' else '/'+relative.removesuffix('/index.html').removesuffix('.html')
     md=render(main,urljoin(origin,route+'/') if route != '/' else origin+'/');md=re.sub(r'\n[ \t]+','\n',md);md=re.sub(r'\n{3,}','\n\n',md).strip();md=re.sub(r'\]\(([^)\n]+)\)\[',r'](\1)\n[',md)
+    if route=='/sponsors':
+        # Agent-readable copy only: drop the web-only back link so the copy starts at its title,
+        # and join the demo caption to its link as one readable line; facts stay in the public HTML.
+        md=re.sub(r'^\[[^\]]*\]\(/\)[ \t]*\n+(?=# )','',md)
+        md=re.sub(r'(\[[^\]]*\]\(/media/stack-menu-bruno-agent-demo\.mp4\))[ \t]+([^\n]+)',lambda m:m.group(1)+' — '+m.group(2).rstrip(),md)
     if not re.search(r'^# ',md,re.M):
         title=find(parser.root,'title');md='# '+(text(title).strip() if title else config['name'])+'\n\n'+md
     md+='\n\n---\n\nCanonical page: '+urljoin(origin,route+'/' if route!='/' and relative.endswith('/index.html') else route)+'\n'
@@ -72,7 +77,7 @@ for resource in dist.glob('*.json'):
 # Existing themed exports and instructions remain authored; append a dedicated, discoverable guide.
 llms=dist/'llms.txt';existing=llms.read_text() if llms.exists() else '# '+config['name']+'\n\n'+config['description']+'\n'
 if '## When to use' not in existing:existing+='\n## When to use\n\n'+config['whenToUse']+'\n\n'
-existing+='\n## Public site resources\n\n- [Homepage Markdown](/agent-content/index.md)\n- [About](/about/)\n- [Contact](/contact/)\n- [Contact details JSON](/contact.json)\n- [Privacy](/privacy/)\n- [Sitemap](/sitemap.xml)\n'
+existing+='\n## Public site resources\n\n- [Homepage Markdown](/agent-content/index.md)\n- [About](/about/)\n- [Contact](/contact/)\n- [Contact details JSON](/contact.json)\n- [Privacy](/privacy/)\n- [Sponsorship](/sponsors/)\n- [Sitemap](/sitemap.xml)\n'
 llms.write_text(existing)
 headers=dist/'_headers';body=headers.read_text() if headers.exists() else ''
 if '/*.md\n  Content-Type: text/markdown;' not in body:body+='\n/*.md\n  Content-Type: text/markdown; charset=utf-8\n'
